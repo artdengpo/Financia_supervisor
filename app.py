@@ -37,6 +37,138 @@ from utils import format_currency, format_large_number, get_last_update
 
 st.set_page_config(page_title="Финансовый смотритель", page_icon="📈", layout="wide")
 
+st.markdown(
+    """
+    <style>
+    :root {
+        --paper: #FBF9F6;
+        --paper-deep: #F1ECE5;
+        --ink: #1A1A14;
+        --wine: #4D1520;
+        --mauve: #825B63;
+        --brass: #D4A84B;
+        --plum: #564B5D;
+        --line: #E5DDD2;
+        --up: #47745F;
+        --down: #B65D58;
+    }
+
+    .stApp {
+        background: var(--paper);
+        color: var(--ink);
+    }
+
+    [data-testid="stHeader"] {
+        background: rgba(251, 249, 246, 0.92);
+    }
+
+    [data-testid="stSidebar"] {
+        background: var(--paper-deep);
+        border-right: 1px solid var(--line);
+    }
+
+    [data-testid="stSidebar"] > div:first-child {
+        background: transparent;
+    }
+
+    h1, h2, h3 {
+        color: var(--wine);
+        font-family: Georgia, "Times New Roman", serif;
+        letter-spacing: -0.035em;
+    }
+
+    h1 {
+        padding-top: 0.2rem;
+        font-size: clamp(2.2rem, 4vw, 3.25rem);
+    }
+
+    [data-testid="stCaptionContainer"] {
+        color: var(--mauve);
+    }
+
+    [data-testid="stMetric"] {
+        padding: 1rem 1.1rem;
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+    }
+
+    [data-testid="stMetricLabel"] {
+        color: var(--mauve);
+    }
+
+    [data-testid="stMetricValue"] {
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .stButton > button,
+    .stFormSubmitButton > button {
+        border: 1px solid var(--wine);
+        border-radius: 5px;
+        background: var(--wine);
+        color: var(--paper);
+        transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .stButton > button:hover,
+    .stFormSubmitButton > button:hover {
+        border-color: var(--plum);
+        background: var(--plum);
+        color: #FFFFFF;
+    }
+
+    .stButton > button:focus-visible,
+    .stFormSubmitButton > button:focus-visible {
+        outline: 3px solid var(--brass);
+        outline-offset: 2px;
+    }
+
+    [data-testid="stDataFrame"],
+    [data-testid="stTable"] {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    [data-testid="stExpander"] {
+        border-color: var(--line);
+        border-radius: 6px;
+    }
+
+    .brand-note {
+        margin: 0 0 -0.5rem;
+        color: var(--mauve);
+        font-size: 0.72rem;
+        font-weight: 650;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+    }
+
+    .ai-note {
+        display: inline-block;
+        margin: 0.15rem 0 0.65rem;
+        padding: 0.28rem 0.62rem;
+        border: 1px solid rgba(86, 75, 93, 0.22);
+        border-radius: 4px;
+        background: rgba(86, 75, 93, 0.07);
+        color: var(--plum);
+        font-size: 0.75rem;
+        font-weight: 650;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    @media (max-width: 700px) {
+        [data-testid="stMetric"] {
+            padding: 0.75rem;
+        }
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 # ------------------------------------------------------------
 # 1. ИНИЦИАЛИЗАЦИЯ СЕССИИ
 # ------------------------------------------------------------
@@ -70,8 +202,9 @@ page = st.sidebar.radio(
 # ------------------------------------------------------------
 # 4. ЗАГРУЗКА ДАННЫХ
 # ------------------------------------------------------------
-st.title("📈 Финансовый смотритель")
-st.caption(f"Данные на {get_last_update()}")
+st.markdown('<p class="brand-note">Financia Supervisor · учебная лаборатория</p>', unsafe_allow_html=True)
+st.title("Финансовый смотритель")
+st.caption(f"Рынок · модель · решение &nbsp;&nbsp;|&nbsp;&nbsp; Данные на {get_last_update()}", unsafe_allow_html=True)
 
 @st.cache_data(ttl=CACHE_TTL)
 def load_data(tickers_dict):
@@ -348,6 +481,7 @@ elif page == "🤖 Рекомендации":
 # СТРАНИЦА «AI АНАЛИТИКА»
 # ------------------------------------------------------------
 elif page == "🧠 AI Аналитика":
+    st.markdown('<span class="ai-note">Слой машинного анализа</span>', unsafe_allow_html=True)
     st.subheader("🧠 AI-анализ акций")
     st.caption("Индикаторы и модельный прогноз используют исторические данные и не являются инвестиционной рекомендацией.")
     user = get_current_user()
@@ -437,168 +571,168 @@ elif page == "🧠 AI Аналитика":
 elif page == "💹 Демо-торговля":
     st.subheader("💹 Учебная торговля")
     st.caption(
-            "Только виртуальный баланс USD, без реальных денег, брокера и комиссий. "
-            "Сделки доступны для акций, котируемых в USD; котировки могут быть задержаны."
+        "Только виртуальный баланс USD, без реальных денег, брокера и комиссий. "
+        "Сделки доступны для акций, котируемых в USD; котировки могут быть задержаны."
     )
     user_id = get_current_user_id()
     if user_id is None:
-            st.info("Войдите в профиль в боковой панели, чтобы открыть демо-счёт.")
+        st.info("Войдите в профиль в боковой панели, чтобы открыть демо-счёт.")
     else:
-            usd_stocks = df[df['Валюта'].str.upper() == 'USD'].copy()
-            if usd_stocks.empty:
-                st.warning("Сейчас нет акций с котировкой в USD, поэтому сделки временно недоступны.")
+        usd_stocks = df[df['Валюта'].str.upper() == 'USD'].copy()
+        if usd_stocks.empty:
+            st.warning("Сейчас нет акций с котировкой в USD, поэтому сделки временно недоступны.")
+        else:
+            cash = get_or_create_paper_account(user_id)
+            holdings = get_paper_holdings(user_id)
+            live_prices = usd_stocks.set_index('Тикер')['Цена']
+            if holdings.empty:
+                holdings = pd.DataFrame(columns=['ticker', 'shares'])
+                holdings['ticker'] = holdings['ticker'].astype(str)
+                holdings['shares'] = holdings['shares'].astype(float)
+            holdings['market_value'] = (
+                holdings['shares'] * holdings['ticker'].map(live_prices)
+            )
+            current_positions_value = holdings['market_value'].sum(min_count=1)
+            current_positions_value = (
+                float(current_positions_value) if pd.notna(current_positions_value) else 0.0
+            )
+            current_portfolio_value = cash + current_positions_value
+            current_shares = dict(zip(holdings['ticker'], holdings['shares']))
+
+            with st.form("paper_trade_form"):
+                ticker = st.selectbox(
+                    "Акция (котировка в USD)",
+                    options=usd_stocks['Тикер'].tolist(),
+                    format_func=lambda value: (
+                        f"{value} — "
+                        f"{usd_stocks.loc[usd_stocks['Тикер'] == value, 'Название'].iloc[0]}"
+                    ),
+                )
+                trade_side = st.radio("Операция", ["Купить", "Продать"], horizontal=True)
+                shares = st.number_input(
+                    "Количество акций",
+                    min_value=0.000001,
+                    value=1.0,
+                    step=1.0,
+                    format="%.6f",
+                )
+                selected_price = float(
+                    usd_stocks.loc[usd_stocks['Тикер'] == ticker, 'Цена'].iloc[0]
+                )
+                st.write(f"Последняя доступная цена: **{format_currency(selected_price, 'USD')}**")
+                trade_value = float(shares) * selected_price
+                if trade_side == "Купить":
+                    st.caption("Короткая проверка перед решением — это тренировка анализа, не экзамен.")
+                    rationale = st.text_area(
+                        "Почему ты рассматриваешь эту покупку?",
+                        placeholder="Например: изучил компанию и хочу проверить свою гипотезу.",
+                        max_chars=500,
+                    )
+                    risk_note = st.text_area(
+                        "Что может пойти не так?",
+                        placeholder="Например: цена может упасть, а я могу потерять часть вложенной суммы.",
+                        max_chars=500,
+                    )
+                    current_ticker_value = (
+                        float(current_shares.get(ticker, 0.0)) * selected_price
+                    )
+                    post_trade_weight = (
+                        (current_ticker_value + trade_value) / current_portfolio_value
+                        if current_portfolio_value > 0 else 0
+                    )
+                    if trade_value > current_portfolio_value * 0.10:
+                        st.warning(
+                            f"Размер сделки — около {trade_value / current_portfolio_value:.0%} "
+                            "оценки портфеля. Подумай, какую сумму ты готов увидеть "
+                            "в просадке. Это учебное предупреждение, а не запрет."
+                        )
+                    if post_trade_weight > 0.25:
+                        st.warning(
+                            f"После покупки эта акция составит около {post_trade_weight:.0%} "
+                            "оценки портфеля. Высокая доля одного актива может усилить "
+                            "влияние его падения на весь портфель."
+                        )
+                else:
+                    rationale = ""
+                    risk_note = ""
+                submitted = st.form_submit_button("Подтвердить демо-сделку")
+
+            if submitted:
+                try:
+                    cash = execute_paper_trade(
+                        user_id=user_id,
+                        ticker=ticker,
+                        side='BUY' if trade_side == "Купить" else 'SELL',
+                        shares=float(shares),
+                        price_usd=selected_price,
+                        rationale=rationale,
+                        risk_note=risk_note,
+                    )
+                    st.success(
+                        f"Демо-сделка выполнена: {trade_side.lower()} {shares:g} "
+                        f"{ticker} по {format_currency(selected_price, 'USD')}. "
+                        f"Остаток: {format_currency(cash, 'USD')}."
+                    )
+                except ValueError as error:
+                    st.error(str(error))
+
+            holdings = get_paper_holdings(user_id)
+            if not holdings.empty:
+                latest_prices = usd_stocks.set_index('Тикер')['Цена']
+                holdings['Цена (USD)'] = holdings['ticker'].map(latest_prices)
+                holdings['Стоимость (USD)'] = holdings['shares'] * holdings['Цена (USD)']
+                portfolio_market_value = holdings['Стоимость (USD)'].sum(min_count=1)
+                total_value = cash + portfolio_market_value if pd.notna(portfolio_market_value) else None
             else:
-                cash = get_or_create_paper_account(user_id)
-                holdings = get_paper_holdings(user_id)
-                live_prices = usd_stocks.set_index('Тикер')['Цена']
-                if holdings.empty:
-                    holdings = pd.DataFrame(columns=['ticker', 'shares'])
-                    holdings['ticker'] = holdings['ticker'].astype(str)
-                    holdings['shares'] = holdings['shares'].astype(float)
-                holdings['market_value'] = (
-                    holdings['shares'] * holdings['ticker'].map(live_prices)
-                )
-                current_positions_value = holdings['market_value'].sum(min_count=1)
-                current_positions_value = (
-                    float(current_positions_value) if pd.notna(current_positions_value) else 0.0
-                )
-                current_portfolio_value = cash + current_positions_value
-                current_shares = dict(zip(holdings['ticker'], holdings['shares']))
+                holdings['Цена (USD)'] = pd.Series(dtype=float)
+                holdings['Стоимость (USD)'] = pd.Series(dtype=float)
+                portfolio_market_value = 0.0
+                total_value = cash
 
-                with st.form("paper_trade_form"):
-                    ticker = st.selectbox(
-                        "Акция (котировка в USD)",
-                        options=usd_stocks['Тикер'].tolist(),
-                        format_func=lambda value: (
-                            f"{value} — "
-                            f"{usd_stocks.loc[usd_stocks['Тикер'] == value, 'Название'].iloc[0]}"
-                        ),
-                    )
-                    trade_side = st.radio("Операция", ["Купить", "Продать"], horizontal=True)
-                    shares = st.number_input(
-                        "Количество акций",
-                        min_value=0.000001,
-                        value=1.0,
-                        step=1.0,
-                        format="%.6f",
-                    )
-                    selected_price = float(
-                        usd_stocks.loc[usd_stocks['Тикер'] == ticker, 'Цена'].iloc[0]
-                    )
-                    st.write(f"Последняя доступная цена: **{format_currency(selected_price, 'USD')}**")
-                    trade_value = float(shares) * selected_price
-                    if trade_side == "Купить":
-                        st.caption("Короткая проверка перед решением — это тренировка анализа, не экзамен.")
-                        rationale = st.text_area(
-                            "Почему ты рассматриваешь эту покупку?",
-                            placeholder="Например: изучил компанию и хочу проверить свою гипотезу.",
-                            max_chars=500,
-                        )
-                        risk_note = st.text_area(
-                            "Что может пойти не так?",
-                            placeholder="Например: цена может упасть, а я могу потерять часть вложенной суммы.",
-                            max_chars=500,
-                        )
-                        current_ticker_value = (
-                            float(current_shares.get(ticker, 0.0)) * selected_price
-                        )
-                        post_trade_weight = (
-                            (current_ticker_value + trade_value) / current_portfolio_value
-                            if current_portfolio_value > 0 else 0
-                        )
-                        if trade_value > current_portfolio_value * 0.10:
-                            st.warning(
-                                f"Размер сделки — около {trade_value / current_portfolio_value:.0%} "
-                                "оценки портфеля. Подумай, какую сумму ты готов увидеть "
-                                "в просадке. Это учебное предупреждение, а не запрет."
-                            )
-                        if post_trade_weight > 0.25:
-                            st.warning(
-                                f"После покупки эта акция составит около {post_trade_weight:.0%} "
-                                "оценки портфеля. Высокая доля одного актива может усилить "
-                                "влияние его падения на весь портфель."
-                            )
-                    else:
-                        rationale = ""
-                        risk_note = ""
-                    submitted = st.form_submit_button("Подтвердить демо-сделку")
+            metric_cash, metric_stocks, metric_total = st.columns(3)
+            metric_cash.metric("Свободные средства", format_currency(cash, 'USD'))
+            metric_stocks.metric(
+                "Стоимость акций",
+                format_currency(portfolio_market_value, 'USD')
+                if pd.notna(portfolio_market_value) else "Нет котировок",
+            )
+            metric_total.metric(
+                "Оценка портфеля",
+                format_currency(total_value, 'USD') if total_value is not None else "Неполная оценка",
+            )
 
-                if submitted:
-                    try:
-                        cash = execute_paper_trade(
-                            user_id=user_id,
-                            ticker=ticker,
-                            side='BUY' if trade_side == "Купить" else 'SELL',
-                            shares=float(shares),
-                            price_usd=selected_price,
-                            rationale=rationale,
-                            risk_note=risk_note,
-                        )
-                        st.success(
-                            f"Демо-сделка выполнена: {trade_side.lower()} {shares:g} "
-                            f"{ticker} по {format_currency(selected_price, 'USD')}. "
-                            f"Остаток: {format_currency(cash, 'USD')}."
-                        )
-                    except ValueError as error:
-                        st.error(str(error))
-
-                holdings = get_paper_holdings(user_id)
-                if not holdings.empty:
-                    latest_prices = usd_stocks.set_index('Тикер')['Цена']
-                    holdings['Цена (USD)'] = holdings['ticker'].map(latest_prices)
-                    holdings['Стоимость (USD)'] = holdings['shares'] * holdings['Цена (USD)']
-                    portfolio_market_value = holdings['Стоимость (USD)'].sum(min_count=1)
-                    total_value = cash + portfolio_market_value if pd.notna(portfolio_market_value) else None
-                else:
-                    holdings['Цена (USD)'] = pd.Series(dtype=float)
-                    holdings['Стоимость (USD)'] = pd.Series(dtype=float)
-                    portfolio_market_value = 0.0
-                    total_value = cash
-
-                metric_cash, metric_stocks, metric_total = st.columns(3)
-                metric_cash.metric("Свободные средства", format_currency(cash, 'USD'))
-                metric_stocks.metric(
-                    "Стоимость акций",
-                    format_currency(portfolio_market_value, 'USD')
-                    if pd.notna(portfolio_market_value) else "Нет котировок",
-                )
-                metric_total.metric(
-                    "Оценка портфеля",
-                    format_currency(total_value, 'USD') if total_value is not None else "Неполная оценка",
+            st.divider()
+            st.subheader("Портфель")
+            if holdings.empty:
+                st.info("Пока нет акций. Выберите USD-котировку выше, чтобы совершить первую демо-сделку.")
+            else:
+                holdings_view = holdings.rename(columns={'ticker': 'Тикер', 'shares': 'Количество'})
+                st.dataframe(
+                    holdings_view[['Тикер', 'Количество', 'Цена (USD)', 'Стоимость (USD)']],
+                    use_container_width=True,
+                    hide_index=True,
                 )
 
-                st.divider()
-                st.subheader("Портфель")
-                if holdings.empty:
-                    st.info("Пока нет акций. Выберите USD-котировку выше, чтобы совершить первую демо-сделку.")
-                else:
-                    holdings_view = holdings.rename(columns={'ticker': 'Тикер', 'shares': 'Количество'})
-                    st.dataframe(
-                        holdings_view[['Тикер', 'Количество', 'Цена (USD)', 'Стоимость (USD)']],
-                        use_container_width=True,
-                        hide_index=True,
-                    )
-
-                st.divider()
-                st.subheader("Последние сделки")
-                trade_history = get_paper_trade_history(user_id)
-                if trade_history.empty:
-                    st.info("История сделок появится здесь после первой операции.")
-                else:
-                    trade_history['side'] = trade_history['side'].map({'BUY': 'Покупка', 'SELL': 'Продажа'})
-                    trade_history['price_usd'] = trade_history['price_usd'].map(
-                        lambda value: format_currency(value, 'USD')
-                    )
-                    trade_history['shares'] = trade_history['shares'].map(lambda value: f"{value:g}")
-                    trade_history['rationale'] = trade_history['rationale'].fillna('—')
-                    trade_history['risk_note'] = trade_history['risk_note'].fillna('—')
-                    trade_history = trade_history.rename(columns={
-                        'ticker': 'Тикер',
-                        'side': 'Операция',
-                        'shares': 'Количество',
-                        'price_usd': 'Цена за акцию',
-                        'rationale': 'Причина покупки',
-                        'risk_note': 'Замеченный риск',
-                        'created_at': 'Время (UTC)',
-                    })
-                    st.dataframe(trade_history, use_container_width=True, hide_index=True)
+            st.divider()
+            st.subheader("Последние сделки")
+            trade_history = get_paper_trade_history(user_id)
+            if trade_history.empty:
+                st.info("История сделок появится здесь после первой операции.")
+            else:
+                trade_history['side'] = trade_history['side'].map({'BUY': 'Покупка', 'SELL': 'Продажа'})
+                trade_history['price_usd'] = trade_history['price_usd'].map(
+                    lambda value: format_currency(value, 'USD')
+                )
+                trade_history['shares'] = trade_history['shares'].map(lambda value: f"{value:g}")
+                trade_history['rationale'] = trade_history['rationale'].fillna('—')
+                trade_history['risk_note'] = trade_history['risk_note'].fillna('—')
+                trade_history = trade_history.rename(columns={
+                    'ticker': 'Тикер',
+                    'side': 'Операция',
+                    'shares': 'Количество',
+                    'price_usd': 'Цена за акцию',
+                    'rationale': 'Причина покупки',
+                    'risk_note': 'Замеченный риск',
+                    'created_at': 'Время (UTC)',
+                })
+                st.dataframe(trade_history, use_container_width=True, hide_index=True)
