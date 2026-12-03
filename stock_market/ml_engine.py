@@ -4,35 +4,94 @@
 import pandas as pd
 import numpy as np
 import yfinance as yf
+import logging
 from config import SVD_N_FACTORS, SVD_N_EPOCHS, SVD_LR, SVD_REG
 from surprise import SVD, Dataset, Reader
 from sklearn.metrics.pairwise import cosine_similarity
+from sklearn.linear_model import Ridge
+from sklearn.metrics import mean_absolute_error
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+
+LOGGER = logging.getLogger(__name__)
 
 # ------------------------------------------------------------
 # Прогноз цены
 # ------------------------------------------------------------
 def predict_next_price(ticker):
-    """Предсказывает цену на следующий день с помощью линейной регрессии."""
+    """Оценивает доходность следующей сессии по прошлым рыночным признакам.
+
+    Возвращает цену, процентное изменение и MAE на отложенном временном отрезке
+    для модели и прогноза «доходность 0%» (в процентных пунктах). None означает
+    нехватку данных.
+    """
     try:
-        hist = yf.Ticker(ticker).history(period='1mo')
-        if len(hist) < 10:
-            return None, None
+        history = yf.Ticker(ticker).history(period='2y')
+        if history.empty or 'Close' not in history:
+            return None, None, None, None
 
-        prices = hist['Close'].values
-        days = np.arange(len(prices)).reshape(-1, 1)
+        close = history['Close'].astype(float).replace([np.inf, -np.inf], np.nan)
+        close = close.where(close > 0)
+        if 'Volume' in history:
+            volume = history['Volume'].astype(float).reindex(close.index)
+        else:
+            volume = pd.Series(0.0, index=close.index)
 
-        from sklearn.linear_model import LinearRegression
-        model = LinearRegression()
-        model.fit(days, prices)
+        returns = close.pct_change()
+        features = pd.DataFrame(index=close.index)
+        features['return_1d'] = returns
+        features['return_5d'] = close.pct_change(5)
+        features['return_20d'] = close.pct_change(20)
+        features['volatility_20d'] = returns.rolling(20).std()
+        features['sma_gap_20d'] = close / close.rolling(20).mean() - 1
+        features['sma_gap_50d'] = close / close.rolling(50).mean() - 1
+        volume_mean = volume.rolling(20).mean()
+        features['volume_change_5d'] = volume.pct_change(5)
+        features['volume_vs_20d'] = volume / volume_mean - 1
+        features[['volume_change_5d', 'volume_vs_20d']] = (
+            features[['volume_change_5d', 'volume_vs_20d']]
+            .replace([np.inf, -np.inf], np.nan)
+            .fillna(0)
+        )
 
-        next_day = np.array([[len(prices)]])
-        next_price = model.predict(next_day)[0]
-        last_price = prices[-1]
-        change_percent = ((next_price - last_price) / last_price) * 100
+        target = close.shift(-1) / close - 1
+        dataset = features.replace([np.inf, -np.inf], np.nan).copy()
+        dataset['target'] = target
+        dataset = dataset.dropna()
+        if len(dataset) < 180:
+            return None, None, None, None
 
-        return next_price, change_percent
-    except:
-        return None, None
+        feature_columns = features.columns.tolist()
+        split_at = int(len(dataset) * 0.8)
+        if split_at < 140 or len(dataset) - split_at < 30:
+            return None, None, None, None
+
+        # Purge the boundary row: its target uses the first validation close.
+        train = dataset.iloc[:split_at - 1]
+        validation = dataset.iloc[split_at:]
+        model = make_pipeline(StandardScaler(), Ridge(alpha=10.0))
+        model.fit(train[feature_columns], train['target'])
+
+        validation_predictions = model.predict(validation[feature_columns])
+        validation_mae = mean_absolute_error(validation['target'], validation_predictions) * 100
+        baseline_mae = mean_absolute_error(
+            validation['target'],
+            np.zeros(len(validation)),
+        ) * 100
+
+        model.fit(dataset[feature_columns], dataset['target'])
+        latest_features = features.replace([np.inf, -np.inf], np.nan).dropna().iloc[[-1]]
+        predicted_return = float(model.predict(latest_features[feature_columns])[0])
+        last_price = float(close.dropna().iloc[-1])
+        next_price = last_price * (1 + predicted_return)
+
+        if not np.isfinite(next_price) or next_price <= 0:
+            return None, None, validation_mae, baseline_mae
+        return next_price, predicted_return * 100, validation_mae, baseline_mae
+    except Exception:
+        LOGGER.exception("Не удалось построить прогноз для %s", ticker)
+        return None, None, None, None
 
 # ------------------------------------------------------------
 # Технические индикаторы
@@ -90,16 +149,17 @@ def get_cold_start_recommendations(df, top_n=5):
     df_clean = df.copy()
     df_clean['Изменение %'] = df_clean['Изменение %'].fillna(0)
     df_clean['Объём'] = df_clean['Объём'].fillna(0)
-    df_clean['Капитализация (B$)'] = df_clean['Капитализация (B$)'].fillna(0)
+    df_clean['Капитализация (млрд)'] = df_clean['Капитализация (млрд)'].fillna(0)
 
-    max_change = df_clean['Изменение %'].max() or 1
-    max_volume = df_clean['Объём'].max() or 1
-    max_cap = df_clean['Капитализация (B$)'].max() or 1
-
+    features = ['Изменение %', 'Объём', 'Капитализация (млрд)']
+    normalized = df_clean[features].apply(
+        lambda column: (column - column.min()) / (column.max() - column.min())
+        if column.max() != column.min() else 0
+    )
     df_clean['Score'] = (
-        (df_clean['Изменение %'] / max_change) * 0.5 +
-        (df_clean['Объём'] / max_volume) * 0.3 +
-        (df_clean['Капитализация (B$)'] / max_cap) * 0.2
+        normalized['Изменение %'] * 0.5 +
+        normalized['Объём'] * 0.3 +
+        normalized['Капитализация (млрд)'] * 0.2
     )
 
     return df_clean.sort_values(by='Score', ascending=False).head(top_n)
@@ -163,7 +223,9 @@ def get_svd_recommendations(user_id, df, all_likes, top_n=5):
     algo.fit(trainset)
 
     user_likes = set(all_likes[all_likes['user_id'] == user_id]['ticker'])
-    candidates = set(all_tickers) - user_likes
+    if not user_likes:
+        return None
+    candidates = [ticker for ticker in all_tickers if ticker not in user_likes]
 
     predictions = []
     for ticker in candidates:

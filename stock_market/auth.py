@@ -9,7 +9,8 @@ def login_user(username):
     Вход пользователя: сохраняет имя и ID в сессии.
     Возвращает True, если успешно.
     """
-    if not username:
+    username = username.strip() if isinstance(username, str) else ''
+    if not username or len(username) > 30:
         return False
     user_id = get_or_create_user(username)
     st.session_state.user = username

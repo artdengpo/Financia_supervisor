@@ -12,11 +12,11 @@ def color_change(val):
         return 'color: red; font-weight: bold'
     return ''
 
-def format_currency(value):
-    """Форматирует число как валюту (доллары)."""
+def format_currency(value, currency='USD'):
+    """Форматирует цену с валютой, переданной источником котировки."""
     if pd.isna(value):
         return "—"
-    return f"${value:,.2f}"
+    return f"{value:,.2f} {currency}"
 
 def format_large_number(value):
     """Форматирует большие числа (объём, капитализация)."""

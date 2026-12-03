@@ -4,11 +4,14 @@
 import sqlite3
 import pandas as pd
 from contextlib import contextmanager
+from pathlib import Path
+import math
 from config import DB_NAME
+from config import PAPER_TRADING_STARTING_CASH_USD
 
 @contextmanager
 def get_connection():
-    conn = sqlite3.connect(DB_NAME)
+    conn = sqlite3.connect(Path(__file__).resolve().with_name(DB_NAME))
     try:
         yield conn
     finally:
@@ -32,6 +35,35 @@ def init_db():
                 FOREIGN KEY (user_id) REFERENCES users(id)
             )
         ''')
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS paper_accounts (
+                user_id INTEGER PRIMARY KEY,
+                cash_usd REAL NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(id)
+            )
+        ''')
+        c.execute('''
+            CREATE TABLE IF NOT EXISTS paper_trades (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                ticker TEXT NOT NULL,
+                side TEXT NOT NULL CHECK (side IN ('BUY', 'SELL')),
+                shares REAL NOT NULL CHECK (shares > 0),
+                price_usd REAL NOT NULL CHECK (price_usd > 0),
+                rationale TEXT,
+                risk_note TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users(id)
+            )
+        ''')
+        trade_columns = {
+            row[1] for row in c.execute("PRAGMA table_info(paper_trades)").fetchall()
+        }
+        if 'rationale' not in trade_columns:
+            c.execute("ALTER TABLE paper_trades ADD COLUMN rationale TEXT")
+        if 'risk_note' not in trade_columns:
+            c.execute("ALTER TABLE paper_trades ADD COLUMN risk_note TEXT")
         conn.commit()
 
 def get_or_create_user(username):
@@ -78,6 +110,127 @@ def get_user_likes(user_id):
 def get_all_likes():
     with get_connection() as conn:
         return pd.read_sql_query("SELECT user_id, ticker, liked FROM likes", conn)
+
+def get_or_create_paper_account(user_id):
+    """Возвращает бумажный счёт пользователя, создавая его с начальным балансом."""
+    with get_connection() as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO paper_accounts (user_id, cash_usd) VALUES (?, ?)",
+            (user_id, PAPER_TRADING_STARTING_CASH_USD),
+        )
+        conn.commit()
+        return conn.execute(
+            "SELECT cash_usd FROM paper_accounts WHERE user_id = ?",
+            (user_id,),
+        ).fetchone()[0]
+
+def get_paper_holdings(user_id):
+    """Количество акций на счёте после всех исполненных покупок и продаж."""
+    with get_connection() as conn:
+        return pd.read_sql_query(
+            '''
+            SELECT ticker,
+                   SUM(CASE WHEN side = 'BUY' THEN shares ELSE -shares END) AS shares
+            FROM paper_trades
+            WHERE user_id = ?
+            GROUP BY ticker
+            HAVING SUM(CASE WHEN side = 'BUY' THEN shares ELSE -shares END) > 0.00000001
+            ORDER BY ticker
+            ''',
+            conn,
+            params=(user_id,),
+        )
+
+def get_paper_trade_history(user_id, limit=100):
+    with get_connection() as conn:
+        return pd.read_sql_query(
+            '''
+            SELECT ticker, side, shares, price_usd, rationale, risk_note, created_at
+            FROM paper_trades
+            WHERE user_id = ?
+            ORDER BY id DESC
+            LIMIT ?
+            ''',
+            conn,
+            params=(user_id, limit),
+        )
+
+def execute_paper_trade(user_id, ticker, side, shares, price_usd, rationale='', risk_note=''):
+    """Исполняет демо-сделку атомарно и обновляет доступный остаток USD."""
+    if side not in ('BUY', 'SELL'):
+        raise ValueError("Неизвестный тип сделки.")
+    if not isinstance(ticker, str) or not ticker.strip():
+        raise ValueError("Не указан тикер.")
+    if not math.isfinite(shares) or shares <= 0:
+        raise ValueError("Количество акций должно быть больше нуля.")
+    if not math.isfinite(price_usd) or price_usd <= 0:
+        raise ValueError("Цена акции должна быть больше нуля.")
+
+    ticker = ticker.strip().upper()
+    rationale = rationale.strip() if isinstance(rationale, str) else ''
+    risk_note = risk_note.strip() if isinstance(risk_note, str) else ''
+    if side == 'BUY' and not rationale:
+        raise ValueError("Перед покупкой запишите причину решения.")
+    if side == 'BUY' and not risk_note:
+        raise ValueError("Перед покупкой укажите риск, который вы учитываете.")
+    trade_value = shares * price_usd
+    with get_connection() as conn:
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute(
+                "INSERT OR IGNORE INTO paper_accounts (user_id, cash_usd) VALUES (?, ?)",
+                (user_id, PAPER_TRADING_STARTING_CASH_USD),
+            )
+            cash = conn.execute(
+                "SELECT cash_usd FROM paper_accounts WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()[0]
+
+            if side == 'BUY':
+                if trade_value > cash + 1e-8:
+                    raise ValueError("Недостаточно виртуальных средств для покупки.")
+                new_cash = cash - trade_value
+            else:
+                owned = conn.execute(
+                    '''
+                    SELECT COALESCE(SUM(
+                        CASE WHEN side = 'BUY' THEN shares ELSE -shares END
+                    ), 0)
+                    FROM paper_trades
+                    WHERE user_id = ? AND ticker = ?
+                    ''',
+                    (user_id, ticker),
+                ).fetchone()[0]
+                if shares > owned + 1e-8:
+                    raise ValueError("Нельзя продать больше акций, чем есть в портфеле.")
+                new_cash = cash + trade_value
+
+            conn.execute(
+                "UPDATE paper_accounts SET cash_usd = ? WHERE user_id = ?",
+                (new_cash, user_id),
+            )
+            conn.execute(
+                '''
+                INSERT INTO paper_trades (
+                    user_id, ticker, side, shares, price_usd, rationale, risk_note
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ''',
+                (
+                    user_id,
+                    ticker,
+                    side,
+                    shares,
+                    price_usd,
+                    rationale or None,
+                    risk_note or None,
+                ),
+            )
+            conn.commit()
+            return new_cash
+        except Exception:
+            conn.rollback()
+            raise
 
 # Инициализация при импорте
 init_db()
