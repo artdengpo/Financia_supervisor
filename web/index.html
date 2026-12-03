@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f2ec">
+  <meta name="description" content="Financia Supervisor — учебный терминал для изучения рынка и тренировки торговых решений.">
+  <title>Financia — учебный терминал</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="money-loader" id="money-loader" aria-hidden="true">
+    <div class="loader-wallet">
+      <span class="loader-coin coin-one">$</span>
+      <span class="loader-coin coin-two">€</span>
+      <span class="loader-coin coin-three">₿</span>
+      <svg viewBox="0 0 120 90" role="presentation">
+        <path class="wallet-body" d="M13 29c0-7 6-13 13-13h70c7 0 12 5 12 12v46c0 7-5 12-12 12H25c-7 0-12-5-12-12V29Z"/>
+        <path class="wallet-flap" d="M14 34h80c8 0 14 6 14 14v13H78c-9 0-16-7-16-16s7-16 16-16h28"/>
+        <circle class="wallet-button" cx="79" cy="48" r="3"/>
+      </svg>
+    </div>
+  </div>
+
+  <main class="login-screen" id="login-screen">
+    <div class="finance-symbol symbol-chart" aria-hidden="true">⌁</div>
+    <div class="finance-symbol symbol-coin" aria-hidden="true">$</div>
+    <div class="finance-symbol symbol-bars" aria-hidden="true">▥</div>
+    <div class="finance-symbol symbol-arrow" aria-hidden="true">↗</div>
+    <div class="finance-symbol symbol-ring" aria-hidden="true">◎</div>
+    <section class="login-card">
+      <a class="brand brand-login" href="/" aria-label="Financia Supervisor">
+        <span class="brand-mark">FS</span>
+        <span class="brand-name">Financia<span>Supervisor</span></span>
+      </a>
+      <p class="eyebrow">УЧЕБНЫЙ ТЕРМИНАЛ РЫНКА</p>
+      <h1>Решения начинаются<br>с понимания рынка.</h1>
+      <p class="login-description">Исследуй акции и тренируйся на виртуальном портфеле — без риска для настоящих денег.</p>
+      <form id="login-form">
+        <label class="field-label" for="username">Как к тебе обращаться?</label>
+        <input id="username" name="username" autocomplete="nickname" maxlength="30" placeholder="Твоё имя" required>
+        <button class="button button-primary login-submit" type="submit">
+          <span>Войти в терминал</span><span class="button-arrow" aria-hidden="true">↗</span>
+        </button>
+        <p class="form-message" id="login-message" role="alert"></p>
+      </form>
+      <div class="login-footnote"><span class="status-dot"></span> Локальный учебный профиль · без пароля</div>
+    </section>
+    <div class="login-signature" aria-hidden="true">СНАЧАЛА ПОНЯТЬ РИСК. ПОТОМ РЕШАТЬ.</div>
+  </main>
+
+  <div class="sync-screen" id="sync-screen" aria-hidden="true">
+    <div class="loader-wallet">
+      <span class="loader-coin coin-one">$</span>
+      <span class="loader-coin coin-two">€</span>
+      <span class="loader-coin coin-three">₿</span>
+      <svg viewBox="0 0 120 90" role="presentation">
+        <path class="wallet-body" d="M13 29c0-7 6-13 13-13h70c7 0 12 5 12 12v46c0 7-5 12-12 12H25c-7 0-12-5-12-12V29Z"/>
+        <path class="wallet-flap" d="M14 34h80c8 0 14 6 14 14v13H78c-9 0-16-7-16-16s7-16 16-16h28"/>
+        <circle class="wallet-button" cx="79" cy="48" r="3"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="app-shell is-hidden" id="app-shell">
+    <header class="topbar">
+      <a class="brand brand-header" href="#" data-page="market">
+        <span class="brand-mark">FS</span>
+        <span class="brand-name">Financia<span>Учебный терминал</span></span>
+      </a>
+      <nav class="top-navigation" aria-label="Основная навигация">
+        <button class="top-nav-button is-active" data-page="market">Рынок</button>
+        <button class="top-nav-button" data-page="portfolio">Портфель</button>
+        <button class="top-nav-button" data-page="journal">Журнал решений</button>
+      </nav>
+      <div class="topbar-actions">
+        <span class="market-status"><span class="status-dot"></span> Демо-режим</span>
+        <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Переключить тему" title="Светлая / тёмная тема">
+          <span id="theme-icon" aria-hidden="true">☾</span>
+        </button>
+        <div class="user-chip"><span class="user-avatar" id="user-avatar">A</span><span class="user-name" id="user-name">Профиль</span></div>
+        <button class="icon-button logout-button" id="logout-button" aria-label="Выйти" title="Выйти">↗</button>
+      </div>
+    </header>
+
+    <div class="market-ticker" id="market-ticker" aria-label="Популярные акции"></div>
+
+    <div class="workspace">
+      <aside class="tool-rail" aria-label="Инструменты">
+        <button class="rail-button is-active" data-page="market" title="Торговля"><span aria-hidden="true">⌁</span><small>Рынок</small></button>
+        <button class="rail-button" data-page="portfolio" title="Портфель"><span aria-hidden="true">▤</span><small>Активы</small></button>
+        <button class="rail-button" data-page="journal" title="Журнал решений"><span aria-hidden="true">◷</span><small>Журнал</small></button>
+        <div class="rail-spacer"></div>
+        <button class="rail-button rail-help" id="help-button" title="О проекте"><span aria-hidden="true">?</span><small>О проекте</small></button>
+      </aside>
+
+      <main class="main-content">
+        <section class="page-view" id="market-page">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">ОБЗОР РЫНКА <span class="heading-dot">·</span> <span id="market-updated">Загружаем котировки</span></p>
+              <h1>Торговый терминал</h1>
+            </div>
+            <div class="heading-controls">
+              <label class="search-box"><span aria-hidden="true">⌕</span><input id="stock-search" type="search" placeholder="Найти акцию"></label>
+              <button class="icon-button refresh-button" id="refresh-market" title="Обновить котировки" aria-label="Обновить котировки">↻</button>
+            </div>
+          </div>
+
+          <div class="workbench">
+            <aside class="watchlist-panel panel">
+              <div class="panel-heading">
+                <div><p class="eyebrow">МОЙ СПИСОК</p><h2>Инструменты</h2></div>
+                <button class="icon-button small-icon" id="favorites-filter" title="Показать избранное" aria-label="Показать избранное">☆</button>
+              </div>
+              <div class="watchlist-tabs" role="tablist">
+                <button class="watchlist-tab is-active" data-list="all">Все</button>
+                <button class="watchlist-tab" data-list="favorites">Избранное</button>
+              </div>
+              <div class="stock-list-head"><span>АКТИВ</span><span>ЦЕНА / ДЕНЬ</span></div>
+              <div class="stock-list" id="stock-list"><div class="list-placeholder"><span class="mini-loader"></span>Котировки загружаются</div></div>
+              <div class="watchlist-footer"><span class="status-dot"></span><span id="stock-count">Подключаем источник данных</span></div>
+            </aside>
+
+            <section class="chart-panel panel">
+              <div class="instrument-heading">
+                <div class="instrument-identity">
+                  <span class="instrument-logo" id="instrument-logo">A</span>
+                  <div><div class="instrument-title-line"><h2 id="selected-name">Apple Inc.</h2><button class="favorite-toggle" id="favorite-toggle" aria-label="Добавить в избранное">☆</button></div><p id="selected-meta">AAPL · Nasdaq · USD</p></div>
+                </div>
+                <div class="instrument-price-block"><strong id="selected-price">—</strong><span id="selected-change">Загрузка котировки</span></div>
+              </div>
+              <div class="chart-toolbar">
+                <div class="chart-timeframes" role="tablist" aria-label="Период графика">
+                  <button class="timeframe-button" data-period="1D">1Д</button>
+                  <button class="timeframe-button" data-period="1W">1Н</button>
+                  <button class="timeframe-button is-active" data-period="1M">1М</button>
+                  <button class="timeframe-button" data-period="3M">3М</button>
+                  <button class="timeframe-button" data-period="1Y">1Г</button>
+                  <button class="timeframe-button" data-period="5Y">5Л</button>
+                </div>
+                <span class="chart-type-label"><span aria-hidden="true">⌁</span> График цены</span>
+              </div>
+              <div class="chart-wrap" id="chart-wrap">
+                <canvas id="price-chart" aria-label="График цены акции"></canvas>
+                <div class="chart-tooltip" id="chart-tooltip"></div>
+                <div class="chart-empty is-hidden" id="chart-empty">История котировок пока недоступна</div>
+              </div>
+              <div class="chart-legend"><span><i class="legend-line"></i> Цена закрытия</span><span id="chart-range-label">Данные Yahoo Finance</span></div>
+
+              <div class="instrument-insights">
+                <div class="insight-card"><span class="insight-label">Сектор</span><strong id="selected-sector">—</strong></div>
+                <div class="insight-card"><span class="insight-label">Объём торгов</span><strong id="selected-volume">—</strong></div>
+                <div class="insight-card"><span class="insight-label">Капитализация</span><strong id="selected-cap">—</strong></div>
+                <div class="insight-card"><span class="insight-label">Технический сигнал</span><strong id="selected-signal">Ожидает анализа</strong></div>
+              </div>
+              <div class="analysis-note" id="analysis-note">Учебные сигналы могут ошибаться и не являются финансовой рекомендацией.</div>
+            </section>
+
+            <aside class="order-panel panel">
+              <div class="panel-heading order-heading"><div><p class="eyebrow">ВИРТУАЛЬНЫЙ СЧЁТ</p><h2>Демо-сделка</h2></div><span class="demo-badge">БЕЗ РИСКА ДЕНЬГАМ</span></div>
+              <div class="account-balance"><span>Доступно</span><strong id="cash-balance">—</strong></div>
+              <form id="trade-form">
+                <label class="field-label" for="trade-side">Действие</label>
+                <div class="trade-side-switch"><button type="button" class="side-button is-buy is-active" data-side="BUY">Купить</button><button type="button" class="side-button is-sell" data-side="SELL">Продать</button></div>
+                <input id="trade-side" type="hidden" value="BUY">
+                <label class="field-label" for="trade-shares">Количество акций</label>
+                <div class="number-field"><input id="trade-shares" type="number" min="0.001" step="any" value="1" required><span>шт.</span></div>
+                <div class="order-estimate"><span>Примерная сумма</span><strong id="trade-estimate">—</strong></div>
+                <div class="buy-learning" id="buy-learning">
+                  <label class="field-label" for="expected-direction">Моя гипотеза на 5 торговых дней</label>
+                  <select id="expected-direction"><option value="UP">Цена вырастет</option><option value="DOWN">Цена снизится</option><option value="FLAT">Останется примерно на месте</option></select>
+                  <label class="field-label" for="trade-rationale">Почему рассматриваю сделку?</label>
+                  <textarea id="trade-rationale" rows="2" maxlength="500" placeholder="Запиши свою причину"></textarea>
+                  <label class="field-label" for="trade-risk">Какой риск замечаю?</label>
+                  <textarea id="trade-risk" rows="2" maxlength="500" placeholder="Что может пойти не так?"></textarea>
+                </div>
+                <button class="button button-primary submit-trade" id="submit-trade" type="submit"><span id="submit-trade-label">Подтвердить покупку</span><span aria-hidden="true">→</span></button>
+                <p class="form-message" id="trade-message" role="status"></p>
+              </form>
+              <div class="order-disclaimer"><span aria-hidden="true">ⓘ</span><span>Это учебная симуляция. Сделки не выходят на биржу.</span></div>
+              <div class="mini-account"><div><span>Акции в портфеле</span><strong id="position-count">0 позиций</strong></div><button class="text-button" data-page="portfolio">Открыть портфель →</button></div>
+            </aside>
+          </div>
+
+          <section class="bottom-panel panel">
+            <div class="panel-heading"><div><p class="eyebrow">ПОСЛЕДНИЕ ОПЕРАЦИИ</p><h2>Активность</h2></div><button class="text-button" data-page="journal">Весь журнал →</button></div>
+            <div class="activity-strip" id="activity-strip"><span class="empty-activity">Здесь появятся твои демо-сделки.</span></div>
+          </section>
+        </section>
+
+        <section class="page-view is-hidden" id="portfolio-page">
+          <div class="page-heading"><div><p class="eyebrow">МОИ АКТИВЫ</p><h1>Демо-портфель</h1></div><button class="button button-secondary" data-page="market">← К рынку</button></div>
+          <div class="portfolio-metrics" id="portfolio-metrics"></div>
+          <section class="panel content-panel"><div class="panel-heading"><div><p class="eyebrow">ПОЗИЦИИ</p><h2>Мои акции</h2></div></div><div id="portfolio-positions"></div></section>
+        </section>
+
+        <section class="page-view is-hidden" id="journal-page">
+          <div class="page-heading"><div><p class="eyebrow">ПРАКТИКА И ОБРАТНАЯ СВЯЗЬ</p><h1>Журнал решений</h1><p class="page-subtitle">Сравнивай свои гипотезы с тем, что произошло на рынке.</p></div><button class="button button-secondary" data-page="market">← К рынку</button></div>
+          <div class="journal-summary" id="journal-summary"></div>
+          <section class="panel content-panel"><div class="panel-heading"><div><p class="eyebrow">ИСТОРИЯ ДЕМО-СДЕЛОК</p><h2>Мои решения</h2></div><span class="journal-horizon">Проверка через 5 торговых дней</span></div><div id="journal-table"></div></section>
+        </section>
+
+        <footer class="app-footer"><span>Financia Supervisor <span id="app-version">0.4.0-dev</span></span><span>Учебный проект · Не является финансовой рекомендацией</span></footer>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+</body>
+</html>
