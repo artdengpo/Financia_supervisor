@@ -54,21 +54,79 @@ st.markdown(
     }
 
     .stApp {
-        background: var(--paper);
+        background-color: var(--paper);
+        background-image:
+            linear-gradient(rgba(77, 21, 32, 0.018) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(77, 21, 32, 0.018) 1px, transparent 1px);
+        background-size: 32px 32px;
         color: var(--ink);
+    }
+
+    [data-testid="stMainBlockContainer"] {
+        max-width: 1440px;
+        padding-top: 2rem;
+        padding-bottom: 4rem;
     }
 
     [data-testid="stHeader"] {
         background: rgba(251, 249, 246, 0.92);
+        border-bottom: 1px solid rgba(229, 221, 210, 0.72);
     }
 
     [data-testid="stSidebar"] {
-        background: var(--paper-deep);
+        background:
+            linear-gradient(180deg, rgba(212, 168, 75, 0.045), transparent 16rem),
+            var(--paper-deep);
         border-right: 1px solid var(--line);
     }
 
     [data-testid="stSidebar"] > div:first-child {
         background: transparent;
+        padding-top: 1.4rem;
+    }
+
+    [data-testid="stSidebar"] h2 {
+        margin-top: 0.75rem;
+        font-family: Georgia, "Times New Roman", serif;
+        color: var(--wine);
+    }
+
+    .sidebar-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin: 0 0 1.4rem;
+        padding: 0 0 1.1rem;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .sidebar-brand .brand-mark {
+        width: 2rem;
+        height: 2rem;
+        font-size: 0.78rem;
+    }
+
+    .sidebar-brand-name {
+        color: var(--wine);
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stRadio"] label {
+        color: var(--ink);
+    }
+
+    a {
+        color: var(--wine);
+        text-decoration-color: rgba(77, 21, 32, 0.35);
+        text-underline-offset: 0.18em;
+    }
+
+    a:hover {
+        color: var(--plum);
+        text-decoration-color: var(--brass);
     }
 
     h1, h2, h3 {
@@ -78,19 +136,61 @@ st.markdown(
     }
 
     h1 {
-        padding-top: 0.2rem;
+        margin-top: 0.1rem;
+        padding-top: 0;
         font-size: clamp(2.2rem, 4vw, 3.25rem);
+        line-height: 1.08;
+    }
+
+    h2 {
+        margin-top: 1.5rem;
+        font-size: clamp(1.35rem, 2vw, 1.75rem);
+    }
+
+    h3 {
+        font-size: 1.2rem;
     }
 
     [data-testid="stCaptionContainer"] {
         color: var(--mauve);
     }
 
+    .brand-lockup {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin: 0 0 0.45rem;
+    }
+
+    .brand-mark {
+        display: grid;
+        width: 2.45rem;
+        height: 2.45rem;
+        place-items: center;
+        border: 1px solid rgba(212, 168, 75, 0.7);
+        border-radius: 5px;
+        background: var(--wine);
+        color: #FBF9F6;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 0.92rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        box-shadow: 2px 2px 0 rgba(212, 168, 75, 0.25);
+    }
+
+    .brand-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 0.12rem;
+    }
+
     [data-testid="stMetric"] {
+        min-height: 6rem;
         padding: 1rem 1.1rem;
         background: rgba(255, 255, 255, 0.72);
         border: 1px solid var(--line);
         border-radius: 6px;
+        box-shadow: 0 2px 8px rgba(26, 26, 20, 0.025);
     }
 
     [data-testid="stMetricLabel"] {
@@ -100,15 +200,18 @@ st.markdown(
     [data-testid="stMetricValue"] {
         color: var(--ink);
         font-variant-numeric: tabular-nums;
+        letter-spacing: -0.035em;
     }
 
     .stButton > button,
     .stFormSubmitButton > button {
+        min-height: 2.55rem;
         border: 1px solid var(--wine);
         border-radius: 5px;
         background: var(--wine);
         color: var(--paper);
-        transition: background-color 140ms ease, border-color 140ms ease;
+        font-weight: 600;
+        transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
     }
 
     .stButton > button:hover,
@@ -116,6 +219,7 @@ st.markdown(
         border-color: var(--plum);
         background: var(--plum);
         color: #FFFFFF;
+        transform: translateY(-1px);
     }
 
     .stButton > button:focus-visible,
@@ -131,13 +235,34 @@ st.markdown(
         overflow: hidden;
     }
 
+    [data-testid="stTextInput"] input,
+    [data-testid="stNumberInput"] input,
+    [data-testid="stTextArea"] textarea,
+    [data-testid="stSelectbox"] [role="combobox"] {
+        border-color: #D8CFC3;
+        border-radius: 5px;
+        background-color: rgba(255, 255, 255, 0.78);
+    }
+
+    [data-testid="stTextInput"] input:focus,
+    [data-testid="stNumberInput"] input:focus,
+    [data-testid="stTextArea"] textarea:focus {
+        border-color: var(--wine);
+        box-shadow: 0 0 0 1px var(--wine);
+    }
+
+    [data-testid="stAlert"] {
+        border-radius: 5px;
+    }
+
     [data-testid="stExpander"] {
         border-color: var(--line);
         border-radius: 6px;
+        background: rgba(255, 255, 255, 0.42);
     }
 
     .brand-note {
-        margin: 0 0 -0.5rem;
+        margin: 0 0 0.5rem;
         color: var(--mauve);
         font-size: 0.72rem;
         font-weight: 650;
@@ -160,7 +285,12 @@ st.markdown(
     }
 
     @media (max-width: 700px) {
+        [data-testid="stMainBlockContainer"] {
+            padding: 1.25rem 1rem 3rem;
+        }
+
         [data-testid="stMetric"] {
+            min-height: 5rem;
             padding: 0.75rem;
         }
     }
@@ -180,6 +310,15 @@ if "user_id" not in st.session_state:
 # ------------------------------------------------------------
 # 3. БОКОВАЯ ПАНЕЛЬ: ПРОФИЛЬ + НАВИГАЦИЯ
 # ------------------------------------------------------------
+st.sidebar.markdown(
+    """
+    <div class="sidebar-brand">
+        <span class="brand-mark">FS</span>
+        <span class="sidebar-brand-name">Financia Supervisor</span>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 st.sidebar.header("👤 Профиль")
 if not is_authenticated():
     username = st.sidebar.text_input("Введите имя пользователя:")
@@ -202,9 +341,20 @@ page = st.sidebar.radio(
 # ------------------------------------------------------------
 # 4. ЗАГРУЗКА ДАННЫХ
 # ------------------------------------------------------------
-st.markdown('<p class="brand-note">Financia Supervisor · учебная лаборатория</p>', unsafe_allow_html=True)
+st.markdown(
+    """
+    <div class="brand-lockup">
+        <span class="brand-mark">FS</span>
+        <span class="brand-copy">
+            <span class="brand-note">Financia Supervisor</span>
+            <span class="brand-note">Учебная лаборатория рынка</span>
+        </span>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 st.title("Финансовый смотритель")
-st.caption(f"Рынок · модель · решение &nbsp;&nbsp;|&nbsp;&nbsp; Данные на {get_last_update()}", unsafe_allow_html=True)
+st.caption(f"Рынок · модель · решение  |  Данные на {get_last_update()}")
 
 @st.cache_data(ttl=CACHE_TTL)
 def load_data(tickers_dict):
@@ -312,9 +462,9 @@ if page == "📋 Таблица":
         cols[2].write(format_currency(row['Цена'], row['Валюта']))
         change = row['Изменение %']
         if change > 0:
-            cols[3].markdown(f"<span style='color:green; font-weight:bold'>{change:.2f}%</span>", unsafe_allow_html=True)
+            cols[3].markdown(f"<span style='color:var(--up); font-weight:bold'>{change:.2f}%</span>", unsafe_allow_html=True)
         elif change < 0:
-            cols[3].markdown(f"<span style='color:red; font-weight:bold'>{change:.2f}%</span>", unsafe_allow_html=True)
+            cols[3].markdown(f"<span style='color:var(--down); font-weight:bold'>{change:.2f}%</span>", unsafe_allow_html=True)
         else:
             cols[3].write(f"{change:.2f}%")
         cols[4].write(format_large_number(row['Объём']))

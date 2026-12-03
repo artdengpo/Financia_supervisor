@@ -5,3 +5,4 @@ backgroundColor = "#FBF9F6"
 secondaryBackgroundColor = "#F1ECE5"
 textColor = "#1A1A14"
 font = "sans serif"
+chartCategoricalColors = ["#4D1520", "#564B5D", "#D4A84B", "#825B63", "#6F7560"]
