@@ -1,5 +1,7 @@
 <div align="center">
 
+[🇷🇺 Русский](README.md) | [🇬🇧 English](README_EN.md)
+
 # Financia Supervisor
 
 ### Учись анализировать рынок — прежде чем рисковать настоящими деньгами
