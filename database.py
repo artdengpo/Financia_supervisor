@@ -53,6 +53,12 @@ def init_db():
                 price_usd REAL NOT NULL CHECK (price_usd > 0),
                 rationale TEXT,
                 risk_note TEXT,
+                expected_direction TEXT,
+                outcome_price REAL,
+                outcome_change_pct REAL,
+                outcome_direction TEXT,
+                outcome_correct INTEGER,
+                outcome_date TEXT,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (user_id) REFERENCES users(id)
             )
@@ -64,6 +70,16 @@ def init_db():
             c.execute("ALTER TABLE paper_trades ADD COLUMN rationale TEXT")
         if 'risk_note' not in trade_columns:
             c.execute("ALTER TABLE paper_trades ADD COLUMN risk_note TEXT")
+        for column, definition in (
+            ('expected_direction', 'TEXT'),
+            ('outcome_price', 'REAL'),
+            ('outcome_change_pct', 'REAL'),
+            ('outcome_direction', 'TEXT'),
+            ('outcome_correct', 'INTEGER'),
+            ('outcome_date', 'TEXT'),
+        ):
+            if column not in trade_columns:
+                c.execute(f"ALTER TABLE paper_trades ADD COLUMN {column} {definition}")
         conn.commit()
 
 def get_or_create_user(username):
@@ -145,7 +161,9 @@ def get_paper_trade_history(user_id, limit=100):
     with get_connection() as conn:
         return pd.read_sql_query(
             '''
-            SELECT ticker, side, shares, price_usd, rationale, risk_note, created_at
+            SELECT ticker, side, shares, price_usd, rationale, risk_note,
+                   expected_direction, outcome_price, outcome_change_pct,
+                   outcome_direction, outcome_correct, outcome_date, created_at
             FROM paper_trades
             WHERE user_id = ?
             ORDER BY id DESC
@@ -155,7 +173,77 @@ def get_paper_trade_history(user_id, limit=100):
             params=(user_id, limit),
         )
 
-def execute_paper_trade(user_id, ticker, side, shares, price_usd, rationale='', risk_note=''):
+def get_pending_paper_predictions(user_id):
+    with get_connection() as conn:
+        return pd.read_sql_query(
+            '''
+            SELECT id, ticker, price_usd, expected_direction, created_at
+            FROM paper_trades
+            WHERE user_id = ?
+              AND side = 'BUY'
+              AND expected_direction IS NOT NULL
+              AND outcome_price IS NULL
+            ORDER BY id
+            ''',
+            conn,
+            params=(user_id,),
+        )
+
+def record_paper_trade_outcome(
+    user_id,
+    trade_id,
+    outcome_price,
+    outcome_change_pct,
+    outcome_direction,
+    outcome_date,
+    outcome_correct,
+):
+    if not math.isfinite(outcome_price) or outcome_price <= 0:
+        raise ValueError("Цена результата должна быть больше нуля.")
+    if not math.isfinite(outcome_change_pct):
+        raise ValueError("Изменение цены должно быть конечным числом.")
+    if outcome_direction not in ('UP', 'DOWN', 'FLAT'):
+        raise ValueError("Неизвестное направление результата.")
+    if not isinstance(outcome_date, str) or not outcome_date:
+        raise ValueError("Не указана дата результата.")
+
+    with get_connection() as conn:
+        cursor = conn.execute(
+            '''
+            UPDATE paper_trades
+            SET outcome_price = ?,
+                outcome_change_pct = ?,
+                outcome_direction = ?,
+                outcome_correct = ?,
+                outcome_date = ?
+            WHERE id = ?
+              AND user_id = ?
+              AND side = 'BUY'
+              AND outcome_price IS NULL
+            ''',
+            (
+                outcome_price,
+                outcome_change_pct,
+                outcome_direction,
+                int(bool(outcome_correct)),
+                outcome_date,
+                trade_id,
+                user_id,
+            ),
+        )
+        conn.commit()
+        return cursor.rowcount == 1
+
+def execute_paper_trade(
+    user_id,
+    ticker,
+    side,
+    shares,
+    price_usd,
+    rationale='',
+    risk_note='',
+    expected_direction=None,
+):
     """Исполняет демо-сделку атомарно и обновляет доступный остаток USD."""
     if side not in ('BUY', 'SELL'):
         raise ValueError("Неизвестный тип сделки.")
@@ -173,6 +261,8 @@ def execute_paper_trade(user_id, ticker, side, shares, price_usd, rationale='', 
         raise ValueError("Перед покупкой запишите причину решения.")
     if side == 'BUY' and not risk_note:
         raise ValueError("Перед покупкой укажите риск, который вы учитываете.")
+    if side == 'BUY' and expected_direction not in ('UP', 'DOWN', 'FLAT'):
+        raise ValueError("Перед покупкой выберите ожидание по цене.")
     trade_value = shares * price_usd
     with get_connection() as conn:
         try:
@@ -212,9 +302,10 @@ def execute_paper_trade(user_id, ticker, side, shares, price_usd, rationale='', 
             conn.execute(
                 '''
                 INSERT INTO paper_trades (
-                    user_id, ticker, side, shares, price_usd, rationale, risk_note
+                    user_id, ticker, side, shares, price_usd, rationale,
+                    risk_note, expected_direction
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 ''',
                 (
                     user_id,
@@ -224,6 +315,7 @@ def execute_paper_trade(user_id, ticker, side, shares, price_usd, rationale='', 
                     price_usd,
                     rationale or None,
                     risk_note or None,
+                    expected_direction if side == 'BUY' else None,
                 ),
             )
             conn.commit()

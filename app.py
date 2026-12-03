@@ -6,21 +6,30 @@ import streamlit as st
 import yfinance as yf
 import pandas as pd
 from datetime import datetime
+import logging
 from sklearn.metrics.pairwise import cosine_similarity
 import numpy as np
 import io
 
 # Импорты из наших модулей
-from config import TICKERS, CACHE_TTL, TOP_N_RECS
+from config import (
+    CACHE_TTL,
+    FLAT_RETURN_THRESHOLD_PCT,
+    TICKERS,
+    TOP_N_RECS,
+    TRADING_LEARNING_HORIZON,
+)
 from database import (
     add_like,
     execute_paper_trade,
     get_all_likes,
     get_or_create_paper_account,
+    get_pending_paper_predictions,
     get_paper_holdings,
     get_paper_trade_history,
     get_user_likes,
     get_username_by_id,
+    record_paper_trade_outcome,
     remove_like,
 )
 from data_loader import load_stock_data
@@ -34,6 +43,8 @@ from ml_engine import (
 )
 from auth import login_user, logout_user, is_authenticated, get_current_user, get_current_user_id
 from utils import format_currency, format_large_number, get_last_update
+
+LOGGER = logging.getLogger(__name__)
 
 st.set_page_config(page_title="Финансовый смотритель", page_icon="📈", layout="wide")
 
@@ -367,6 +378,73 @@ def cached_technical_signal(ticker):
 @st.cache_data(ttl=CACHE_TTL)
 def cached_momentum_score(ticker):
     return calculate_momentum_score(ticker)
+
+@st.cache_data(ttl=CACHE_TTL)
+def load_outcome_history(ticker):
+    history = yf.Ticker(ticker).history(period='2y')
+    if history.empty or 'Close' not in history:
+        return pd.Series(dtype=float)
+    return history['Close'].dropna()
+
+def evaluate_pending_predictions(user_id):
+    """Записывает результат ожидания после пяти полных торговых сессий."""
+    pending = get_pending_paper_predictions(user_id)
+    evaluated = 0
+    errors = []
+    histories = {}
+
+    for prediction in pending.itertuples(index=False):
+        if prediction.ticker not in histories:
+            try:
+                histories[prediction.ticker] = load_outcome_history(prediction.ticker)
+            except Exception:
+                LOGGER.exception(
+                    "Не удалось загрузить историю для проверки гипотезы по %s",
+                    prediction.ticker,
+                )
+                histories[prediction.ticker] = None
+                errors.append(prediction.ticker)
+                continue
+
+        closes = histories[prediction.ticker]
+        if closes is None or closes.empty:
+            continue
+
+        trade_time = pd.Timestamp(prediction.created_at)
+        if trade_time.tzinfo is None:
+            trade_time = trade_time.tz_localize('UTC')
+        if closes.index.tz is not None:
+            entry_date = trade_time.tz_convert(closes.index.tz).date()
+        else:
+            entry_date = trade_time.date()
+
+        future_closes = closes[closes.index.date > entry_date]
+        if len(future_closes) < TRADING_LEARNING_HORIZON:
+            continue
+
+        outcome_price = float(future_closes.iloc[TRADING_LEARNING_HORIZON - 1])
+        entry_price = float(prediction.price_usd)
+        change_pct = (outcome_price / entry_price - 1) * 100
+        if change_pct > FLAT_RETURN_THRESHOLD_PCT:
+            outcome_direction = 'UP'
+        elif change_pct < -FLAT_RETURN_THRESHOLD_PCT:
+            outcome_direction = 'DOWN'
+        else:
+            outcome_direction = 'FLAT'
+
+        outcome_date = future_closes.index[TRADING_LEARNING_HORIZON - 1].strftime('%Y-%m-%d')
+        if record_paper_trade_outcome(
+            user_id=user_id,
+            trade_id=prediction.id,
+            outcome_price=outcome_price,
+            outcome_change_pct=change_pct,
+            outcome_direction=outcome_direction,
+            outcome_date=outcome_date,
+            outcome_correct=prediction.expected_direction == outcome_direction,
+        ):
+            evaluated += 1
+
+    return evaluated, errors
 
 with st.spinner("🌍 Загружаем данные с мировых бирж..."):
     df = load_data(TICKERS)
@@ -728,6 +806,18 @@ elif page == "💹 Демо-торговля":
     if user_id is None:
         st.info("Войдите в профиль в боковой панели, чтобы открыть демо-счёт.")
     else:
+        evaluated_count, history_errors = evaluate_pending_predictions(user_id)
+        if evaluated_count:
+            st.success(
+                f"Готово: проверено ожиданий — {evaluated_count}. "
+                "Результаты записаны в журнал."
+            )
+        if history_errors:
+            st.warning(
+                "Не удалось загрузить историю для проверки: "
+                f"{', '.join(sorted(set(history_errors)))}. Повторим при следующем открытии страницы."
+            )
+
         usd_stocks = df[df['Валюта'].str.upper() == 'USD'].copy()
         if usd_stocks.empty:
             st.warning("Сейчас нет акций с котировкой в USD, поэтому сделки временно недоступны.")
@@ -772,7 +862,19 @@ elif page == "💹 Демо-торговля":
                 st.write(f"Последняя доступная цена: **{format_currency(selected_price, 'USD')}**")
                 trade_value = float(shares) * selected_price
                 if trade_side == "Купить":
-                    st.caption("Короткая проверка перед решением — это тренировка анализа, не экзамен.")
+                    st.caption(
+                        f"Короткая проверка перед решением — это тренировка, не экзамен. "
+                        f"Результат сверим через {TRADING_LEARNING_HORIZON} торговых дней."
+                    )
+                    expected_label = st.radio(
+                        f"Как, по-твоему, изменится цена через {TRADING_LEARNING_HORIZON} торговых дней?",
+                        ["Вырастет", "Снизится", "Останется примерно на том же уровне"],
+                    )
+                    expected_direction = {
+                        "Вырастет": "UP",
+                        "Снизится": "DOWN",
+                        "Останется примерно на том же уровне": "FLAT",
+                    }[expected_label]
                     rationale = st.text_area(
                         "Почему ты рассматриваешь эту покупку?",
                         placeholder="Например: изучил компанию и хочу проверить свою гипотезу.",
@@ -803,6 +905,7 @@ elif page == "💹 Демо-торговля":
                             "влияние его падения на весь портфель."
                         )
                 else:
+                    expected_direction = None
                     rationale = ""
                     risk_note = ""
                 submitted = st.form_submit_button("Подтвердить демо-сделку")
@@ -817,6 +920,7 @@ elif page == "💹 Демо-торговля":
                         price_usd=selected_price,
                         rationale=rationale,
                         risk_note=risk_note,
+                        expected_direction=expected_direction,
                     )
                     st.success(
                         f"Демо-сделка выполнена: {trade_side.lower()} {shares:g} "
@@ -864,7 +968,7 @@ elif page == "💹 Демо-торговля":
                 )
 
             st.divider()
-            st.subheader("Последние сделки")
+            st.subheader("Журнал решений и результатов")
             trade_history = get_paper_trade_history(user_id)
             if trade_history.empty:
                 st.info("История сделок появится здесь после первой операции.")
@@ -876,6 +980,25 @@ elif page == "💹 Демо-торговля":
                 trade_history['shares'] = trade_history['shares'].map(lambda value: f"{value:g}")
                 trade_history['rationale'] = trade_history['rationale'].fillna('—')
                 trade_history['risk_note'] = trade_history['risk_note'].fillna('—')
+                has_prediction = trade_history['expected_direction'].notna()
+                direction_labels = {'UP': 'Рост', 'DOWN': 'Снижение', 'FLAT': 'Без изменений'}
+                trade_history['expected_direction'] = (
+                    trade_history['expected_direction'].map(direction_labels).fillna('—')
+                )
+                trade_history['outcome_direction'] = (
+                    trade_history['outcome_direction'].map(direction_labels).fillna('')
+                )
+                trade_history['outcome_change_pct'] = trade_history['outcome_change_pct'].map(
+                    lambda value: f"{value:+.2f}%" if pd.notna(value) else ''
+                )
+                trade_history['outcome_price'] = trade_history['outcome_price'].map(
+                    lambda value: format_currency(value, 'USD') if pd.notna(value) else ''
+                )
+                trade_history['outcome_correct'] = trade_history['outcome_correct'].map(
+                    {1: 'Ожидание совпало', 0: 'Ожидание не совпало'}
+                ).fillna('—')
+                waiting_for_result = has_prediction & trade_history['outcome_date'].isna()
+                trade_history.loc[waiting_for_result, 'outcome_correct'] = 'Ожидаем 5 торговых дней'
                 trade_history = trade_history.rename(columns={
                     'ticker': 'Тикер',
                     'side': 'Операция',
@@ -883,6 +1006,39 @@ elif page == "💹 Демо-торговля":
                     'price_usd': 'Цена за акцию',
                     'rationale': 'Причина покупки',
                     'risk_note': 'Замеченный риск',
+                    'expected_direction': 'Ожидание',
+                    'outcome_direction': 'Факт',
+                    'outcome_change_pct': 'Изменение',
+                    'outcome_price': 'Цена через 5 дней',
+                    'outcome_correct': 'Разбор',
                     'created_at': 'Время (UTC)',
+                    'outcome_date': 'Дата проверки',
                 })
-                st.dataframe(trade_history, use_container_width=True, hide_index=True)
+                completed = trade_history[trade_history['Дата проверки'].notna()]
+                if not completed.empty:
+                    correct_count = int((completed['Разбор'] == 'Ожидание совпало').sum())
+                    st.metric(
+                        "Совпавшие ожидания",
+                        f"{correct_count} из {len(completed)} проверенных",
+                    )
+                st.dataframe(
+                    trade_history[
+                        [
+                            'Тикер',
+                            'Операция',
+                            'Количество',
+                            'Цена за акцию',
+                            'Ожидание',
+                            'Причина покупки',
+                            'Замеченный риск',
+                            'Факт',
+                            'Изменение',
+                            'Цена через 5 дней',
+                            'Дата проверки',
+                            'Разбор',
+                            'Время (UTC)',
+                        ]
+                    ],
+                    use_container_width=True,
+                    hide_index=True,
+                )

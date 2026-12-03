@@ -21,7 +21,7 @@
 
 Financia Supervisor helps beginners learn through simulation instead of risking real capital. Users explore market data, practice paper trades, record why they made a decision, and note the risks they see. The model provides simple analytical signals that users can question and verify rather than blindly follow.
 
-This is an early Streamlit prototype. It includes Yahoo Finance quotes, a watchlist, experimental recommendations, basic technical analysis, and a paper-trading account with **$50,000 USD** in virtual funds. Before buying, the app asks users to state their hypothesis and identify a possible risk; their answers are saved in the trade journal.
+This is an early Streamlit prototype. It includes Yahoo Finance quotes, a watchlist, experimental recommendations, basic technical analysis, and a paper-trading account with **$50,000 USD** in virtual funds. Before buying, users predict the price direction after **5 trading sessions**, explain their decision, and note a risk. After five complete market sessions, the app compares the outcome with the hypothesis and saves it in the journal.
 
 ## Features
 
@@ -29,7 +29,7 @@ This is an early Streamlit prototype. It includes Yahoo Finance quotes, a watchl
 |---|---|
 | **Market** | View quotes and historical prices, search stocks, and filter by region, country, or sector. |
 | **Paper portfolio** | Buy and sell stocks with a virtual account. No real trades are placed. |
-| **Decision journal** | Record the reason and risk before a paper purchase, then review the answers in the trade history. |
+| **Decision journal** | Record an expectation, reason, and risk before buying; compare the expectation with the outcome after 5 trading sessions. |
 | **Learning prompts** | See gentle warnings about trade size and the share of a single stock in your portfolio. |
 | **Experimental analytics** | Explore moving averages, momentum, recommendations, and a model estimate of next-day returns. |
 | **Export** | Download the filtered market list as an Excel file. |
@@ -40,6 +40,7 @@ This is an early Streamlit prototype. It includes Yahoo Finance quotes, a watchl
 - Paper trading currently supports stocks quoted in USD only; there is no currency conversion or commission model.
 - Forecasts and indicators are experimental, can be wrong, and **are not financial advice**.
 - Risk prompts are educational signals, not a guarantee against losses.
+- A move within ±0.5% is classified as "roughly unchanged". Results appear after five complete trading sessions and when updated quotes are available.
 - Profiles currently use a username without a password. Do not enter real personal information.
 
 ## Quick start
